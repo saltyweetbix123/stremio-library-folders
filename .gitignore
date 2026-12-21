@@ -1,0 +1,5 @@
+.build/
+dist/
+installer/assets/folders-ui.zip
+installer/assets/font.ttf
+installer/rsrc_windows_amd64.syso

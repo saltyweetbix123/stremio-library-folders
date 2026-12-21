@@ -1,0 +1,118 @@
+// Library folders. Colours and shapes come from Stremio's own theme variables.
+:import('~stremio/components/Multiselect/styles.less') {
+    title-menu: menu-container;
+    title-menu-option: option-container;
+    title-menu-label: label;
+}
+.browser { display: flex; flex: 1; flex-direction: column; min-height: 0; color: var(--foreground-color-primary); }
+
+.toolbar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: 0 1.5rem 1rem; flex-shrink: 0; }
+.spacer { flex: 1; }
+.separator { opacity: .5; font-size: 1.4rem; padding: 0 .1rem; }
+.chip {
+    flex: none; display: flex; align-items: center; justify-content: center; height: 2.75rem; padding: 0 1.5rem;
+    border: 0; border-radius: 2.75rem; background: transparent; color: var(--foreground-color-primary);
+    font: inherit; font-size: 1rem; font-weight: 500; white-space: nowrap; opacity: .6; cursor: pointer; user-select: none;
+    &:hover:not(.static) { opacity: 1; background-color: var(--surface-background-color); transition: background-color .1s ease-out; }
+    &:focus-visible { opacity: 1; outline: var(--focus-outline-size) solid var(--foreground-color-primary); }
+    &:disabled { opacity: .3; cursor: default; }
+    &.active { opacity: 1; background-color: var(--surface-background-color); }
+    &.static { cursor: default; max-width: 20rem; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 2.75rem; }
+    &.over { opacity: 1; background-color: var(--accent-background-color); color: var(--accent-foreground-color); }
+}
+
+.title { display: contents; }
+.title.over > div { outline: .2rem solid var(--accent-background-color); outline-offset: -.2rem; border-radius: var(--border-radius); }
+
+// Folder cards share Stremio's poster card; only the poster area is a collage.
+.folderButton { width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: inherit; }
+.collage { overflow: hidden; background-color: var(--surface-background-color); }
+.collageGrid {
+    --cells: 3;
+    position: absolute; inset: 0; padding: 5%; display: grid; gap: 3%;
+    grid-template-columns: repeat(var(--cells), minmax(0, 1fr)); grid-template-rows: repeat(var(--cells), minmax(0, 1fr));
+}
+.collageGrid img, .collageBlank { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; object-position: center top; border-radius: calc(var(--border-radius) / 2); background-color: var(--surface-background-color); display: block; }
+.emptyIcon { position: absolute; left: 25%; top: 38%; width: 50%; color: var(--foreground-color-primary); opacity: .35; }
+.folderCard:hover .collage, .folderButton:focus-visible .collage { box-shadow: 0 0 0 .2rem var(--foreground-color-primary); }
+.folderCard.over .collage { box-shadow: 0 0 0 .25rem var(--accent-background-color); }
+
+// Folder badge on titles that are already in a folder.
+.badgeLayer { position: absolute; top: .5rem; right: .5rem; z-index: 2; }
+.badgeLowered { top: 3rem; }
+.badge {
+    display: flex; align-items: center; gap: .2rem; height: 2rem; min-width: 2rem; padding: 0 .45rem; border-radius: 2rem;
+    background-color: rgba(12, 11, 17, .75); color: var(--foreground-color-primary); cursor: pointer; box-shadow: 0 0 .5rem rgba(0, 0, 0, .4);
+    svg { width: 1.1rem; height: 1.1rem; }
+    &:hover, &:focus-visible { background-color: var(--accent-background-color); color: var(--accent-foreground-color); outline: none; }
+}
+.badgeCount { font-size: .8rem; font-weight: 700; }
+.badgeMenu {
+    position: fixed; z-index: 60; min-width: 11rem; max-width: 16rem; padding: .4rem 0; border-radius: var(--border-radius);
+    background-color: var(--modal-background-color, #1b1a2e); box-shadow: var(--outer-glow, 0 0 1rem #000);
+    button { display: block; width: 100%; padding: .75rem 1.2rem; border: 0; background: none; font: inherit; text-align: left; color: var(--foreground-color-primary);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    button:hover, button:focus-visible { background-color: var(--surface-background-color); outline: none; }
+}
+
+.empty { grid-column: 1 / -1; padding: 1rem; opacity: .6; }
+.toast {
+    position: fixed; left: 50%; bottom: 2rem; transform: translateX(-50%); z-index: 50; padding: .9rem 1.6rem; border-radius: 3rem;
+    background-color: var(--modal-background-color, #1b1a2e); box-shadow: var(--outer-glow, 0 0 1rem #000); font-weight: 500; pointer-events: none;
+}
+
+// Dialog styled after Stremio's own modal dialogs.
+.dialog {
+    color: var(--foreground-color-primary); background-color: var(--modal-background-color, #1b1a2e); border: 0; border-radius: var(--border-radius);
+    box-shadow: var(--outer-glow); width: 30rem; max-width: calc(100% - 3rem); padding: 0 2rem 2rem; margin: auto; overflow: visible;
+    &::backdrop { background-color: var(--modal-backdrop-color, rgba(0, 0, 0, .6)); }
+    h2 { display: flex; align-items: center; min-height: 4.5rem; font-size: 1.2rem; font-weight: 500; }
+    p { line-height: 1.5; opacity: .8; padding-bottom: .5rem; }
+    label { display: block; }
+    .fieldLabel { display: block; font-size: .9rem; opacity: .6; margin-bottom: .6rem; }
+    input, select {
+        width: 100%; padding: 1rem; border: 0; border-radius: var(--border-radius); font: inherit; color: var(--foreground-color-primary);
+        background-color: var(--surface-background-color); outline-offset: calc(-1 * var(--focus-outline-size));
+        &:hover, &:focus { outline: var(--focus-outline-size) solid var(--surface-background-color); }
+    }
+    select option { background-color: var(--modal-background-color, #1b1a2e); }
+}
+.actions { display: flex; gap: 1rem; margin-top: 2rem; }
+.primary, .secondary {
+    flex: 1; height: 3.5rem; border: 0; border-radius: 3.5rem; font: inherit; font-weight: 500; color: var(--foreground-color-primary); cursor: pointer;
+    &:focus-visible { outline: var(--focus-outline-size) solid var(--foreground-color-primary); }
+}
+.primary { background-color: var(--action-background-color, var(--accent-background-color));
+    &:hover:not(:disabled) { background-color: transparent; outline: var(--focus-outline-size) solid var(--action-background-color, var(--accent-background-color)); }
+    &:disabled { opacity: .4; cursor: default; }
+}
+.secondary { background-color: transparent;
+    &:hover { outline: var(--focus-outline-size) solid var(--foreground-color-primary); }
+}
+
+.crumb { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 2.75rem; }
+.ghost { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; opacity: .85; border-radius: var(--border-radius); box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .6); }
+
+// Title right-click menus: wide enough that options stay on one line, and never cut short.
+.title .title-menu {
+    min-width: 13rem !important; max-width: 18rem !important; max-height: none !important; overflow: visible !important;
+    .title-menu-option { padding: .85rem 1.4rem !important; }
+    .title-menu-label { white-space: nowrap; max-height: none !important; overflow: hidden; text-overflow: ellipsis; }
+}
+
+// Insertion marker when reordering titles inside a folder.
+.title.before > div::before, .title.after > div::before {
+    content: ''; position: absolute; top: 1rem; bottom: 4.5rem; width: .3rem; border-radius: .3rem; z-index: 3;
+    background-color: var(--accent-background-color); box-shadow: 0 0 .6rem var(--accent-background-color);
+}
+.title.before > div::before { left: -.15rem; }
+.title.after > div::before { right: -.15rem; }
+
+.beforeFolder::before, .afterFolder::before {
+    content: ''; position: absolute; top: 1rem; bottom: 4.5rem; width: .3rem; border-radius: .3rem; z-index: 3;
+    background-color: var(--accent-background-color); box-shadow: 0 0 .6rem var(--accent-background-color);
+}
+.beforeFolder::before { left: -.15rem; }
+.afterFolder::before { right: -.15rem; }
+
+.folderNew { z-index: 2 !important; }

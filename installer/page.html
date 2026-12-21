@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library Folders for Stremio</title>
+<link rel="icon" href="icon.png">
+<style>
+@font-face { font-family: 'Jakarta'; src: url('font.ttf') format('truetype'); font-weight: 200 800; }
+:root {
+    --bg: #0c0b11; --bg2: #1a173e; --surface: rgba(255, 255, 255, 0.05); --surface2: rgba(255, 255, 255, 0.09);
+    --text: rgba(255, 255, 255, 0.92); --muted: rgba(202, 196, 208, 0.75);
+    --accent: rgb(123, 91, 245); --action: rgb(34, 179, 101); --danger: rgb(240, 82, 99);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+    font-family: 'Jakarta', 'Segoe UI', sans-serif; color: var(--text); overflow: hidden; user-select: none;
+    background: radial-gradient(120% 80% at 100% 0%, rgba(123, 91, 245, 0.28), transparent 60%),
+                radial-gradient(100% 70% at 0% 100%, rgba(26, 23, 62, 0.95), transparent 70%), var(--bg);
+    display: flex; flex-direction: column; padding: 2rem 2rem 1.4rem;
+}
+header { display: flex; align-items: center; gap: 1rem; }
+header img { width: 3.6rem; height: 3.6rem; filter: drop-shadow(0 0.4rem 1rem rgba(123, 91, 245, 0.45)); }
+h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em; }
+.sub { color: var(--muted); font-size: 0.92rem; margin-top: 0.15rem; }
+.pill { margin-left: auto; padding: 0.4rem 0.9rem; border-radius: 2rem; font-size: 0.8rem; font-weight: 600; background: var(--surface2); color: var(--muted); white-space: nowrap; }
+.pill.on { background: rgba(34, 179, 101, 0.16); color: rgb(96, 220, 150); }
+.pill.off { background: var(--surface2); }
+.card { margin-top: 1.6rem; background: var(--surface); border-radius: 1rem; padding: 1.2rem 1.3rem; }
+.feature { display: flex; gap: 0.85rem; align-items: flex-start; padding: 0.55rem 0; font-size: 0.92rem; line-height: 1.4; }
+.feature svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--accent); margin-top: 0.05rem; }
+.feature b { font-weight: 600; }
+.feature span { color: var(--muted); }
+main { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.8rem; padding-top: 1.2rem; }
+.message { text-align: center; font-size: 0.95rem; line-height: 1.5; color: var(--muted); min-height: 1.4rem; }
+.message.error { color: var(--danger); }
+.message.ok { color: rgb(96, 220, 150); }
+button {
+    font: inherit; font-weight: 600; font-size: 1.02rem; height: 3.5rem; border-radius: 3.5rem; border: 0; cursor: pointer;
+    color: var(--text); transition: background-color 0.12s ease-out, outline-color 0.12s ease-out, opacity 0.12s;
+    outline: 2px solid transparent; outline-offset: -2px;
+}
+button.primary { background: var(--action); }
+button.primary:hover { background: transparent; outline-color: var(--action); }
+button.secondary { background: var(--surface2); }
+button.secondary:hover { outline-color: var(--text); background: transparent; }
+button.danger { background: transparent; color: var(--danger); outline-color: rgba(240, 82, 99, 0.45); }
+button.danger:hover { background: rgba(240, 82, 99, 0.12); outline-color: var(--danger); }
+button:focus-visible { outline-color: var(--text); }
+button:disabled { opacity: 0.4; cursor: default; }
+.row { display: flex; gap: 0.8rem; }
+.row button { flex: 1; }
+.progress { display: flex; align-items: center; justify-content: center; gap: 0.8rem; height: 3.5rem; border-radius: 3.5rem; background: var(--surface); font-weight: 600; }
+.spinner { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.2); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+footer { text-align: center; font-size: 0.75rem; color: rgba(202, 196, 208, 0.45); margin-top: 1rem; line-height: 1.5; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+    <img src="icon.png" alt="">
+    <div>
+        <h1>Library Folders</h1>
+        <div class="sub">for the Stremio desktop app</div>
+    </div>
+    <div id="pill" class="pill">Checking…</div>
+</header>
+
+<section class="card">
+    <div class="feature"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l1.8 2h8.6A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>
+        <div><b>Folders in your Library.</b> <span>Drag a title onto another to make a folder; folders can go inside folders.</span></div></div>
+    <div class="feature"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>
+        <div><b>Your order.</b> <span>Drag to the edge of a title or folder to rearrange.</span></div></div>
+    <div class="feature"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z"/></svg>
+        <div><b>Nothing leaves your library.</b> <span>Folders only tidy what's on screen, and Show all brings everything back.</span></div></div>
+    <div class="feature"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 4V1L8 5l4 4V6a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>
+        <div><b>Survives Stremio updates.</b> <span>A quiet check switches folders back on after an update.</span></div></div>
+</section>
+
+<main>
+    <div id="message" class="message"></div>
+    <div id="installView" class="hidden"><button id="install" class="primary" style="width:100%">Install folders</button></div>
+    <div id="manageView" class="row hidden">
+        <button id="reinstall" class="secondary">Reinstall</button>
+        <button id="uninstall" class="danger">Uninstall</button>
+    </div>
+    <div id="confirmView" class="row hidden">
+        <button id="cancel" class="secondary">Keep folders</button>
+        <button id="confirm" class="danger">Yes, uninstall</button>
+    </div>
+    <div id="progressView" class="progress hidden"><div class="spinner"></div><span id="step">Working…</span></div>
+</main>
+
+<footer>Stremio will close for a moment while this runs.<br>Unofficial add-on, not made by Stremio.</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const views = ['installView', 'manageView', 'confirmView', 'progressView'];
+let state = null, confirming = false, lastJob = null;
+function show(view) { views.forEach((v) => $(v).classList.toggle('hidden', v !== view)); }
+function message(text, kind) { $('message').textContent = text || ''; $('message').className = 'message' + (kind ? ' ' + kind : ''); }
+
+async function refresh() {
+    try {
+        const res = await fetch('status', { cache: 'no-store' });
+        const { status, job } = await res.json();
+        state = status;
+        render(job);
+    } catch (_) { /* the app is closing */ }
+}
+
+function render(job) {
+    const pill = $('pill');
+    if (!state.stremio) { pill.textContent = 'Stremio not found'; pill.className = 'pill off'; }
+    else if (state.installed) { pill.textContent = '● Folders on'; pill.className = 'pill on'; }
+    else { pill.textContent = 'Not installed'; pill.className = 'pill off'; }
+
+    if (job.running) { show('progressView'); $('step').textContent = job.step + '…'; return; }
+    if (job.done && lastJob !== JSON.stringify(job)) {
+        lastJob = JSON.stringify(job);
+        if (job.error) message(job.error, 'error');
+        else if (job.action === 'install') message('Done! Stremio is opening with folders. You can close this window.', 'ok');
+        else message('Uninstalled. Stremio is back to normal. You can close this window.', 'ok');
+    }
+    if (!state.stremio) { show(null); if (!job.done) message('Install Stremio for Windows from stremio.com and open it once, then open this again.', 'error'); return; }
+    if (!state.supported && !state.installed) { show(null); if (!job.done) message("This version of Stremio isn't supported yet. Nothing was changed.", 'error'); return; }
+    if (confirming) { show('confirmView'); return; }
+    if (state.installed) { show('manageView'); if (!job.done) message('Folders are installed. Reinstall if something looks off, or uninstall to go back to normal.'); }
+    else { show('installView'); if (!job.done) message(''); }
+}
+
+async function run(action) {
+    confirming = false;
+    message('');
+    show('progressView'); $('step').textContent = 'Starting…';
+    await fetch('run?action=' + action, { method: 'POST' });
+    refresh();
+}
+
+$('install').onclick = () => run('install');
+$('reinstall').onclick = () => run('install');
+$('uninstall').onclick = () => { confirming = true; message('Folders will be removed from Stremio. Your folder layout stays saved in case you reinstall.'); render({}); };
+$('cancel').onclick = () => { confirming = false; message(''); render({}); };
+$('confirm').onclick = () => run('uninstall');
+
+refresh();
+setInterval(refresh, 700);
+window.addEventListener('pagehide', () => navigator.sendBeacon('bye'));
+</script>
+</body>
+</html>
