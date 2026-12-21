@@ -1,7 +1,18 @@
 /* Stremio Library Folders: serves the folders interface to the Stremio window on 127.0.0.1:17641. */
 ;(function () {
     try {
-        var http = require('http'), fs = require('fs'), path = require('path');
+        var http = require('http'), https = require('https'), fs = require('fs'), path = require('path');
+        // Stremio's streaming server only answers pages it recognises. Let the folders page through by
+        // presenting it as the server's own local address; every other website is treated as before.
+        [http.Server, https.Server].forEach(function (Server) {
+            var emit = Server.prototype.emit;
+            Server.prototype.emit = function (type, req) {
+                if (type === 'request' && req && req.headers && /^http:\/\/(127\.0\.0\.1|localhost):17641$/.test(req.headers.origin || '')) {
+                    req.headers.origin = 'http://127.0.0.1:11470';
+                }
+                return emit.apply(this, arguments);
+            };
+        });
         // The interface lives outside Stremio's own folder so Stremio updates can't remove it.
         var roots = [path.join(process.env.LOCALAPPDATA || '', 'StremioLibraryFolders', 'folders-ui'), path.join(path.dirname(process.execPath), 'folders-ui')];
         var root = roots.filter(function (candidate) { return fs.existsSync(path.join(candidate, 'index.html')); })[0];

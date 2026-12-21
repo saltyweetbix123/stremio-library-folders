@@ -34,7 +34,7 @@ installer points the Stremio window at it instead of the online one.
 |---|---|---|
 | The folders interface (Stremio's web app + folders) | `%LOCALAPPDATA%\StremioLibraryFolders\folders-ui\` | The interface Stremio shows |
 | 24 bytes in `stremio-shell-ng.exe`: `https://web.stremio.com/` → `http://127.0.0.1:17641/#` | `%LOCALAPPDATA%\Programs\Stremio\` | Makes Stremio load the local interface instead of the online one |
-| A short block added to the top of `server.js` ([`installer/assets/prelude.js`](installer/assets/prelude.js)) | `%LOCALAPPDATA%\Programs\Stremio\` | Stremio's own background server serves the interface on `127.0.0.1:17641` (this PC only) |
+| A short block added to the top of `server.js` ([`installer/assets/prelude.js`](installer/assets/prelude.js)) | `%LOCALAPPDATA%\Programs\Stremio\` | Stremio's own background server serves the interface on `127.0.0.1:17641` (this PC only), and lets that one page use the streaming server (it only answers pages it recognises) |
 | Backups of the two original files | `%LOCALAPPDATA%\StremioLibraryFolders\backup\` | Uninstall puts them back |
 | Scheduled task **Stremio Library Folders** (every 5 min, runs the app with `--repair`) | Task Scheduler (your user only) | Re-applies the change after a Stremio update replaces those two files |
 | Entry in *Installed apps* | `HKCU\...\Uninstall\StremioLibraryFolders` | So you can uninstall it like any app |
