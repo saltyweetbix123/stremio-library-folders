@@ -2,6 +2,10 @@
 
 Folders for the Library in the **Stremio desktop app for Windows**.
 
+![Folders in the Stremio Library](docs/library.png)
+
+**[Download the latest release](https://github.com/saltyweetbix123/stremio-library-folders/releases/latest)**
+
 - Drag one title onto another to make a folder, or onto a folder to add it. Folders can go inside folders.
 - Drag a title or folder to the left/right edge of another to reorder.
 - Folder cards show covers of what's inside and a **+** count of shows with new episodes.
