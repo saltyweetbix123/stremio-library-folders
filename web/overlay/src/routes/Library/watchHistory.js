@@ -98,8 +98,8 @@ function computeStats(entries, log, now) {
         byType[type].titles += 1;
     }
     const today = startOfDay(now);
-    // Time per period: what the daily log has recorded, plus, for titles last watched before the log began,
-    // the time Stremio still holds for the episode or movie you were last on. That part is a floor, not the full amount.
+    // Time per period is only what the daily log has recorded: Stremio keeps no record of when anything was
+    // watched, so nothing before the log began can be placed on a day. Title counts use each title's last-watched date.
     const kind = (entry) => entry.type === 'movie' ? 'movie' : entry.type === 'series' ? 'series' : 'other';
     const typeOf = new Map(entries.map((entry) => [entry._id, kind(entry)]));
     const since = log ? log.since : now;
@@ -113,14 +113,13 @@ function computeStats(entries, log, now) {
             const at = lastWatched(entry);
             if (!played(entry) || at < from || at > now + DAY) continue;
             split[kind(entry)].titles += 1;
-            if (at < since) split[kind(entry)].ms += Math.min(num(entry.state.timeWatched), watchedMs(entry));
         }
         const ms = split.movie.ms + split.series.ms + split.other.ms;
-        return { ...period, ms, titles: split.movie.titles + split.series.titles + split.other.titles, movie: split.movie, series: split.series, estimated: !log || since > from };
+        return { ...period, ms, titles: split.movie.titles + split.series.titles + split.other.titles, movie: split.movie, series: split.series, complete: Boolean(log) && since <= from };
     });
     const daily = Array.from({ length: 30 }, (_, i) => {
         const at = today - (29 - i) * DAY;
-        return { day: dayKey(at), at, ms: dayTotal(log, dayKey(at)) };
+        return { day: dayKey(at), at, ms: dayTotal(log, dayKey(at)), tracked: Boolean(log) && at + DAY > since };
     });
     const top = watched.slice().sort((a, b) => watchedMs(b) - watchedMs(a)).slice(0, 12).map((entry) => ({
         id: entry._id, type: entry.type, name: entry.name || entry._id, poster: entry.poster || null, ms: watchedMs(entry),

@@ -74,13 +74,14 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
         setShowAll(next);
         try { localStorage.setItem(showAllKey, next ? '1' : '0'); } catch (_) { /* the choice just won't be remembered */ }
     };
-    // Past week / month / year folders are optional; each chip turns its folder on or off.
-    const periodsKey = scope + ':periods';
-    const [periodsOn, setPeriodsOn] = React.useState(() => { try { const saved = JSON.parse(localStorage.getItem(periodsKey)); return Array.isArray(saved) ? saved.filter((id) => history.PERIODS.some((period) => period.id === id)) : []; } catch (_) { return []; } });
+    // Past week / month / year work like Stremio's sort buttons: pick one and the Library shows only what you
+    // watched in that time, most recent first, without folders. Pick it again to go back.
+    const periodKey = scope + ':period-view';
+    const [periodView, setPeriodView] = React.useState(() => { try { const saved = localStorage.getItem(periodKey); return history.PERIODS.some((entry) => entry.id === saved) ? saved : null; } catch (_) { return null; } });
     const togglePeriod = (id) => {
-        const next = periodsOn.includes(id) ? periodsOn.filter((entry) => entry !== id) : history.PERIODS.map((period) => period.id).filter((entry) => entry === id || periodsOn.includes(entry));
-        setPeriodsOn(next);
-        try { localStorage.setItem(periodsKey, JSON.stringify(next)); } catch (_) { /* the choice just won't be remembered */ }
+        const next = periodView === id ? null : id;
+        setPeriodView(next);
+        try { if (next) localStorage.setItem(periodKey, next); else localStorage.removeItem(periodKey); } catch (_) { /* the choice just won't be remembered */ }
     };
     // Short-lived notices only: nothing permanent sits above the Library.
     React.useEffect(() => {
@@ -133,9 +134,9 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
     }, [items, hasNextPage, typeFilter]);
     const folder = data.folders.find((entry) => entry.id === current);
     // Period folders and Stats are views of their own, not stored folders.
-    const period = typeof current === 'string' && current.startsWith('period:') ? history.PERIODS.find((entry) => 'period:' + entry.id === current) : null;
+    const period = current === null && periodView ? history.PERIODS.find((entry) => entry.id === periodView) : null;
     const statsView = current === 'stats';
-    const atRoot = !folder && !period && !statsView;
+    const atRoot = !folder && !statsView;
     // When each title was last watched comes from Stremio's own saved library; re-read whenever the Library updates.
     const watchEntries = React.useMemo(() => history.readLibrary(localStorage), [items, hasNextPage, current]);
     const logKey = scope + ':watch-log';
@@ -152,9 +153,8 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
     const children = period || statsView ? [] : data.folders.filter((entry) => (entry.parent || null) === current);
     const inChildren = new Set(children.flatMap((entry) => entry.items));
     const here = period ? periodKeys(period).map((key) => byKey.get(key)) : statsView ? [] : folder ? folder.items.map((key) => byKey.get(key)).filter(Boolean) : items;
-    const periodCards = atRoot ? history.PERIODS.filter((entry) => periodsOn.includes(entry.id)).map((entry) => ({ ...entry, keys: periodKeys(entry) })) : [];
     // Show all only applies to the main Library; inside a folder, titles that live in a subfolder stay in that subfolder.
-    const visible = (showAll && atRoot) || period ? here : here.filter((item) => !inChildren.has(store.itemKey(item)));
+    const visible = period || (showAll && atRoot) ? here : here.filter((item) => !inChildren.has(store.itemKey(item)));
     const path = folder ? store.ancestry(data, folder.id).reverse().map((id) => data.folders.find((entry) => entry.id === id)) : [];
     const pathName = (entry) => store.ancestry(data, entry.id).reverse().map((id) => data.folders.find((f) => f.id === id).name).join(' › ');
     const within = folder ? store.descendants(data, folder.id) : null;
@@ -332,12 +332,12 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
                 <span className={styles.separator} aria-hidden="true">›</span>
                 <button {...targetProps('crumb', entry.id)} className={[styles.chip, styles.crumb, entry.id === current ? styles.active : '', over === 'crumb:' + entry.id ? styles.over : ''].join(' ')} onClick={() => setCurrent(entry.id)}>{entry.name}</button>
             </React.Fragment>)}
-            {(period || statsView) && <>
+            {statsView && <>
                 <span className={styles.separator} aria-hidden="true">›</span>
-                <span className={[styles.chip, styles.crumb, styles.active, styles.static].join(' ')}>{statsView ? 'Stats' : period.label}</span>
+                <span className={[styles.chip, styles.crumb, styles.active, styles.static].join(' ')}>Stats</span>
             </>}
-            {atRoot && <button className={[styles.chip, showAll ? styles.active : ''].join(' ')} aria-pressed={showAll} onClick={toggleShowAll} title="Also show titles that are inside folders">Show all</button>}
-            {atRoot && history.PERIODS.map((entry) => <button key={entry.id} className={[styles.chip, periodsOn.includes(entry.id) ? styles.active : ''].join(' ')} aria-pressed={periodsOn.includes(entry.id)} onClick={() => togglePeriod(entry.id)} title={'Show a folder of everything watched in the ' + entry.label.toLowerCase()}>{entry.label}</button>)}
+            {atRoot && !period && <button className={[styles.chip, showAll ? styles.active : ''].join(' ')} aria-pressed={showAll} onClick={toggleShowAll} title="Also show titles that are inside folders">Show all</button>}
+            {atRoot && history.PERIODS.map((entry) => <button key={entry.id} className={[styles.chip, periodView === entry.id ? styles.active : ''].join(' ')} aria-pressed={periodView === entry.id} onClick={() => togglePeriod(entry.id)} title={'Only what you watched in the ' + entry.label.toLowerCase() + ', newest first'}>{entry.label}</button>)}
             {atRoot && <button className={styles.chip} onClick={() => setCurrent('stats')} title="Your watch time">Stats</button>}
             {folder && <><button className={styles.chip} onClick={() => setAction({ mode: 'rename', id: folder.id, name: folder.name })}>Rename</button><button className={styles.chip} onClick={() => setAction({ mode: 'delete', id: folder.id })}>Remove folder</button></>}
             <span className={styles.spacer} />
@@ -348,7 +348,6 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
         </div>
         {message && <div className={styles.toast} role="status">{message}</div>}
         {statsView ? <WatchStats stats={history.computeStats(watchEntries, watchLog, Date.now())} /> : <div className={libraryStyles['meta-items-container']}>
-            {!statsView && periodCards.map((entry) => <FolderCard key={entry.id} folder={{ id: 'period:' + entry.id, name: entry.label }} posters={postersFor(entry)} fresh={freshIn(entry)} smart onOpen={() => setCurrent('period:' + entry.id)} targetProps={{}} dragProps={{}} />)}
             {children.map((entry) => <FolderCard key={entry.id} folder={entry} posters={postersFor(entry)} fresh={freshIn(entry)} over={over === 'folder:' + entry.id} place={over === 'folder:' + entry.id + ':before' ? 'before' : over === 'folder:' + entry.id + ':after' ? 'after' : null} onOpen={() => setCurrent(entry.id)} targetProps={targetProps('folder', entry.id)} dragProps={dragProps('folder', entry.id)} />)}
             {visible.map((item) => {
                 const key = store.itemKey(item);
@@ -368,7 +367,7 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
                         }} />
                 </div>;
             })}
-            {!statsView && !visible.length && !children.length && !periodCards.length && <p className={styles.empty}>{hasNextPage ? 'Loading titles…' : period ? 'Nothing watched in the ' + period.label.toLowerCase() + (typeFilter ? ' for this library filter.' : '.') : current ? 'No titles in this folder for the selected library filter. Drag titles onto the folder from Library.' : 'No titles for this library filter.'}</p>}
+            {!statsView && !visible.length && !children.length && <p className={styles.empty}>{hasNextPage ? 'Loading titles…' : period ? 'Nothing watched in the ' + period.label.toLowerCase() + (typeFilter ? ' for this library filter.' : '.') : current ? 'No titles in this folder for the selected library filter. Drag titles onto the folder from Library.' : 'No titles for this library filter.'}</p>}
         </div>}
         {badgeMenu && createPortal(<div data-badge-menu className={styles.badgeMenu} role="menu" style={{ top: badgeMenu.top, right: badgeMenu.right }}>
             {badgeMenu.folders.map((entry) => <button type="button" key={entry.id} role="menuitem" onClick={() => { setBadgeMenu(null); setCurrent(entry.id); }}>{entry.name}</button>)}

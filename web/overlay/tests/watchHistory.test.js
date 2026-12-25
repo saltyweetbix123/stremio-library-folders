@@ -55,7 +55,7 @@ test('stats add up totals, types, periods, the 30-day chart and the top list', (
     expect(stats.titles).toBe(3);
     expect(stats.byType.movie.ms).toBe(60 * 60000);
     expect(stats.byType.series).toEqual({ ms: 150 * 60000, titles: 2 });
-    expect(stats.periods.map((p) => [p.id, p.titles, p.ms / 60000, p.estimated])).toEqual([['week', 2, 120, false], ['month', 2, 120, false], ['year', 3, 120, true]]);
+    expect(stats.periods.map((p) => [p.id, p.titles, p.ms / 60000, p.complete])).toEqual([['week', 2, 120, true], ['month', 2, 120, true], ['year', 3, 120, false]]);
     expect(stats.periods[0].series).toEqual({ ms: 60 * 60000, titles: 1 });
     expect(stats.periods[0].movie).toEqual({ ms: 60 * 60000, titles: 1 });
     expect(stats.daily).toHaveLength(30);
@@ -63,13 +63,14 @@ test('stats add up totals, types, periods, the 30-day chart and the top list', (
     expect(stats.top.map((t) => t.id)).toEqual(['a', 'b', 'c']);
 });
 
-test('before the log began, a period counts the time on the episode you were last watching', () => {
+test('time before the log began is never guessed; days before it are marked untracked', () => {
     const e = entry('show', 3, 300); e.state.timeWatched = 40 * 60000;
-    const m = entry('film', 2, 100, { type: 'movie' }); m.state.timeWatched = 100 * 60000;
-    const stats = h.computeStats([e, m], h.updateLog(null, [e, m], NOW), NOW);
-    expect(stats.periods[0].series.ms).toBe(40 * 60000);
-    expect(stats.periods[0].movie.ms).toBe(100 * 60000);
-    expect(stats.periods[0].estimated).toBe(true);
+    const stats = h.computeStats([e], h.updateLog(null, [e], NOW), NOW);
+    expect(stats.periods[0].ms).toBe(0);
+    expect(stats.periods[0].titles).toBe(1);
+    expect(stats.periods[0].complete).toBe(false);
+    expect(stats.daily[29].tracked).toBe(true);
+    expect(stats.daily[28].tracked).toBe(false);
 });
 test('durations read as hours and minutes', () => {
     expect(h.formatDuration(0)).toBe('0m');
