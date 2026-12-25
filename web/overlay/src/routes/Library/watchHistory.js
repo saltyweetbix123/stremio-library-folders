@@ -98,11 +98,25 @@ function computeStats(entries, log, now) {
         byType[type].titles += 1;
     }
     const today = startOfDay(now);
+    // Time per period: what the daily log has recorded, plus, for titles last watched before the log began,
+    // the time Stremio still holds for the episode or movie you were last on. That part is a floor, not the full amount.
+    const kind = (entry) => entry.type === 'movie' ? 'movie' : entry.type === 'series' ? 'series' : 'other';
+    const typeOf = new Map(entries.map((entry) => [entry._id, kind(entry)]));
+    const since = log ? log.since : now;
     const periods = PERIODS.map((period) => {
         const from = now - period.days * DAY;
-        let ms = 0;
-        for (let i = 0; i < period.days; i++) ms += dayTotal(log, dayKey(today - i * DAY));
-        return { ...period, titles: entries.filter((entry) => played(entry) && lastWatched(entry) >= from && lastWatched(entry) <= now + DAY).length, ms, complete: Boolean(log) && log.since <= from };
+        const split = { movie: { ms: 0, titles: 0 }, series: { ms: 0, titles: 0 }, other: { ms: 0, titles: 0 } };
+        for (let i = 0; i < period.days; i++) {
+            for (const [id, ms] of Object.entries((log && log.days[dayKey(today - i * DAY)]) || {})) split[typeOf.get(id) || 'other'].ms += num(ms);
+        }
+        for (const entry of entries) {
+            const at = lastWatched(entry);
+            if (!played(entry) || at < from || at > now + DAY) continue;
+            split[kind(entry)].titles += 1;
+            if (at < since) split[kind(entry)].ms += Math.min(num(entry.state.timeWatched), watchedMs(entry));
+        }
+        const ms = split.movie.ms + split.series.ms + split.other.ms;
+        return { ...period, ms, titles: split.movie.titles + split.series.titles + split.other.titles, movie: split.movie, series: split.series, estimated: !log || since > from };
     });
     const daily = Array.from({ length: 30 }, (_, i) => {
         const at = today - (29 - i) * DAY;

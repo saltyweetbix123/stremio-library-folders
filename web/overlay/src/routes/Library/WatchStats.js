@@ -19,7 +19,7 @@ const WatchStats = ({ stats }) => {
     const share = stats.total ? Math.round(movies.ms / stats.total * 100) : 0;
     const peak = Math.max(...stats.daily.map((entry) => entry.ms), 1);
     const month = stats.daily.reduce((sum, entry) => sum + entry.ms, 0);
-    const partial = stats.periods.some((period) => !period.complete);
+    const partial = stats.periods.some((period) => period.estimated);
     if (stats.total === 0) return <div className={styles.stats}><p className={styles.statHint}>No watch time yet. Watch something and come back.</p></div>;
     return <div className={styles.stats}>
         <section className={styles.hero}>
@@ -31,9 +31,9 @@ const WatchStats = ({ stats }) => {
             <div className={styles.heroSplit}>
                 <div className={styles.splitRow}>
                     <div><span className={[styles.dot, styles.dotMovies].join(' ')} />Movies<b>{hours(movies.ms)}</b></div>
-                    <div><span className={[styles.dot, styles.dotSeries].join(' ')} />Series<b>{hours(series.ms)}</b></div>
+                    <div><span className={[styles.dot, styles.dotSeries].join(' ')} />Shows<b>{hours(series.ms)}</b></div>
                 </div>
-                <div className={styles.split} title={'Movies ' + share + '% · Series ' + (100 - share) + '%'}>
+                <div className={styles.split} title={'Movies ' + share + '% · Shows ' + (100 - share) + '%'}>
                     <span className={styles.splitMovies} style={{ width: share + '%' }} />
                 </div>
             </div>
@@ -42,8 +42,11 @@ const WatchStats = ({ stats }) => {
         <section className={styles.periods}>
             {stats.periods.map((period) => <div key={period.id} className={styles.period}>
                 <div className={styles.statLabel}>{period.label}</div>
-                <div className={styles.periodValue}>{hours(period.ms)}</div>
-                <div className={styles.statNote}>{count(period.titles, 'title', 'titles')}</div>
+                <div className={styles.periodValue}>{hours(period.ms)}<span className={styles.statNote}>{count(period.titles, 'title', 'titles')}</span></div>
+                <div className={styles.periodSplit}>
+                    <div><span className={[styles.dot, styles.dotSeries].join(' ')} />Shows<b>{hours(period.series.ms)}</b><em>{period.series.titles}</em></div>
+                    <div><span className={[styles.dot, styles.dotMovies].join(' ')} />Movies<b>{hours(period.movie.ms)}</b><em>{period.movie.titles}</em></div>
+                </div>
             </div>)}
         </section>
 
@@ -71,7 +74,7 @@ const WatchStats = ({ stats }) => {
             </div>
         </section>}
 
-        {partial && <p className={styles.statHint}>Past week, month and year count from {dateLabel(stats.since)}, when this update went in. Stremio only keeps a running total for each title.</p>}
+        {partial && <p className={styles.statHint}>Stremio only keeps a running total for each title, so from {dateLabel(stats.since)} on every minute is counted. Before that, the past week, month and year include just the episode or movie you were last on for each title, so the real figures are higher.</p>}
     </div>;
 };
 WatchStats.propTypes = { stats: PropTypes.object.isRequired };
