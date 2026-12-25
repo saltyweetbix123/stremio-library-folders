@@ -12,6 +12,8 @@ Folders for the Library in the **Stremio desktop app for Windows**.
 - Titles in folders are only *hidden* from the main Library — **Show all** brings everything back.
 - A folder badge on a title jumps to its folder. Right-click a title for **Add to folder / Remove from folder**.
 - **Export / Import** back up your folder layout.
+- **Past week / Past month / Past year** chips add folders at the front that fill themselves with what you've watched.
+- **Stats** shows your watch time: total, movies vs series, recent weeks, a 30-day chart and your most watched titles.
 
 > Unofficial. Not made by or affiliated with Stremio.
 
