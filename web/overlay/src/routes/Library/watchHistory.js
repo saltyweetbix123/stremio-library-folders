@@ -34,11 +34,14 @@ function readLibrary(storage) {
 }
 
 const inLibrary = (entry) => !entry.removed && !entry.temp;
+// Only titles you have actually spent time playing. Adding a title to the Library or marking it
+// as watched can also move its "last watched" date, so that date alone is not enough.
+const played = (entry) => watchedMs(entry) > 0;
 
 // Titles in the Library last watched within the period, most recent first, as [type, id] keys.
 function recentKeys(entries, days, now, keyOf) {
     const from = now - days * DAY;
-    return entries.filter((entry) => inLibrary(entry) && lastWatched(entry) >= from && lastWatched(entry) <= now + DAY)
+    return entries.filter((entry) => inLibrary(entry) && played(entry) && lastWatched(entry) >= from && lastWatched(entry) <= now + DAY)
         .sort((a, b) => lastWatched(b) - lastWatched(a))
         .map(keyOf);
 }
@@ -99,13 +102,13 @@ function computeStats(entries, log, now) {
         const from = now - period.days * DAY;
         let ms = 0;
         for (let i = 0; i < period.days; i++) ms += dayTotal(log, dayKey(today - i * DAY));
-        return { ...period, titles: entries.filter((entry) => lastWatched(entry) >= from && lastWatched(entry) <= now + DAY).length, ms, complete: Boolean(log) && log.since <= from };
+        return { ...period, titles: entries.filter((entry) => played(entry) && lastWatched(entry) >= from && lastWatched(entry) <= now + DAY).length, ms, complete: Boolean(log) && log.since <= from };
     });
     const daily = Array.from({ length: 30 }, (_, i) => {
         const at = today - (29 - i) * DAY;
         return { day: dayKey(at), at, ms: dayTotal(log, dayKey(at)) };
     });
-    const top = watched.slice().sort((a, b) => watchedMs(b) - watchedMs(a)).slice(0, 10).map((entry) => ({
+    const top = watched.slice().sort((a, b) => watchedMs(b) - watchedMs(a)).slice(0, 12).map((entry) => ({
         id: entry._id, type: entry.type, name: entry.name || entry._id, poster: entry.poster || null, ms: watchedMs(entry),
         plays: num(entry.state.timesWatched), inLibrary: inLibrary(entry)
     }));

@@ -21,6 +21,11 @@ test('broken or missing storage reads as an empty library', () => {
     expect(h.readLibrary(memoryStorage({ library: '{oops', library_recent: 'null' }))).toEqual([]);
 });
 
+test('titles only added or favourited, never played, stay out of the period folders', () => {
+    const entries = [entry('added', 1, 0), entry('played', 2, 25)];
+    expect(h.recentKeys(entries, 7, NOW, s.itemKey)).toEqual([s.itemKey({ type: 'series', _id: 'played' })]);
+    expect(h.computeStats(entries, null, NOW).periods[0].titles).toBe(1);
+});
 test('period folders hold Library titles watched in that period, newest first', () => {
     const entries = [entry('old', 400, 5), entry('month', 20, 5), entry('week', 3, 5), entry('today', 0.1, 5, { type: 'movie' }),
         entry('gone', 1, 5, { removed: true }), entry('never', null, 0)];
