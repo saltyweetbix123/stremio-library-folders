@@ -78,6 +78,7 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
     // watched in that time, most recent first, without folders. Pick it again to go back.
     const periodKey = scope + ':period-view';
     const [periodView, setPeriodView] = React.useState(() => { try { const saved = localStorage.getItem(periodKey); return history.PERIODS.some((entry) => entry.id === saved) ? saved : null; } catch (_) { return null; } });
+    const clearPeriod = () => { setPeriodView(null); try { localStorage.removeItem(periodKey); } catch (_) { /* nothing to forget */ } };
     const togglePeriod = (id) => {
         const next = periodView === id ? null : id;
         setPeriodView(next);
@@ -100,7 +101,7 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
     React.useEffect(() => {
         const onClick = (event) => {
             const link = event.target.closest && event.target.closest('a[href]');
-            if (link && /^#\/library\/?$/.test(link.getAttribute('href'))) { setCurrent(null); setBadgeMenu(null); }
+            if (link && /^#\/library\/?$/.test(link.getAttribute('href'))) { setCurrent(null); setBadgeMenu(null); clearPeriod(); }
         };
         document.addEventListener('click', onClick, true);
         return () => document.removeEventListener('click', onClick, true);
@@ -327,7 +328,7 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
 
     return <div className={styles.browser}>
         <div className={styles.toolbar}>
-            <button {...targetProps('crumb', null)} className={[styles.chip, folder ? '' : styles.active, over === 'crumb:null' ? styles.over : ''].join(' ')} onClick={() => setCurrent(null)}>Library</button>
+            <button {...targetProps('crumb', null)} className={[styles.chip, folder || statsView || periodView ? '' : styles.active, over === 'crumb:null' ? styles.over : ''].join(' ')} onClick={() => { setCurrent(null); clearPeriod(); }}>Library</button>
             {path.map((entry) => <React.Fragment key={entry.id}>
                 <span className={styles.separator} aria-hidden="true">›</span>
                 <button {...targetProps('crumb', entry.id)} className={[styles.chip, styles.crumb, entry.id === current ? styles.active : '', over === 'crumb:' + entry.id ? styles.over : ''].join(' ')} onClick={() => setCurrent(entry.id)}>{entry.name}</button>
