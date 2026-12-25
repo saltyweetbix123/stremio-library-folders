@@ -33,6 +33,15 @@ function readLibrary(storage) {
     return Object.values(all).filter((entry) => entry && typeof entry._id === 'string' && typeof entry.type === 'string' && entry.state && typeof entry.state === 'object');
 }
 
+// When your Stremio account was made, from the profile Stremio keeps on this computer. Nothing else is read.
+function readAccount(storage) {
+    try {
+        const profile = JSON.parse(storage.getItem('profile'));
+        const registered = time(profile && profile.auth && profile.auth.user && profile.auth.user.dateRegistered);
+        return registered ? { registered } : null;
+    } catch (_) { return null; }
+}
+
 const inLibrary = (entry) => !entry.removed && !entry.temp;
 // Only titles you have actually spent time playing. Adding a title to the Library or marking it
 // as watched can also move its "last watched" date, so that date alone is not enough.
@@ -87,7 +96,7 @@ function recordLog(storage, key, entries, now) {
 
 const dayTotal = (log, day) => Object.values((log && log.days[day]) || {}).reduce((sum, ms) => sum + num(ms), 0);
 
-function computeStats(entries, log, now) {
+function computeStats(entries, log, now, account = null) {
     const watched = entries.filter((entry) => watchedMs(entry) > 0);
     const total = watched.reduce((sum, entry) => sum + watchedMs(entry), 0);
     const byType = {};
@@ -125,7 +134,14 @@ function computeStats(entries, log, now) {
         id: entry._id, type: entry.type, name: entry.name || entry._id, poster: entry.poster || null, ms: watchedMs(entry),
         plays: num(entry.state.timesWatched), inLibrary: inLibrary(entry)
     }));
-    return { total, titles: watched.length, plays: watched.reduce((sum, entry) => sum + num(entry.state.timesWatched), 0), byType, periods, daily, top, since: log ? log.since : now };
+    // Averages over the whole time you've used Stremio: from the oldest title you added (or watched) until now.
+    const starts = entries.map((entry) => time(entry._ctime) || lastWatched(entry)).filter((at) => at > 0 && at <= now);
+    const oldest = starts.length ? Math.min(...starts) : now;
+    const first = account && account.registered && account.registered <= now ? Math.min(account.registered, oldest) : oldest;
+    const span = Math.max(1, (now - first) / DAY);
+    const average = { account: Boolean(account && account.registered), days: Math.floor(span), share: total / (now - first), since: first, day: total / span, week: total / span * 7, month: total / span * 30.44 };
+    const todayMs = dayTotal(log, dayKey(now));
+    return { average, today: { ms: todayMs, tracked: Boolean(log) }, total, titles: watched.length, plays: watched.reduce((sum, entry) => sum + num(entry.state.timesWatched), 0), byType, periods, daily, top, since: log ? log.since : now };
 }
 
 function formatDuration(ms) {
@@ -135,4 +151,4 @@ function formatDuration(ms) {
     return hours.toLocaleString() + 'h ' + (minutes % 60) + 'm';
 }
 
-module.exports = { DAY, PERIODS, readLibrary, recentKeys, readLog, updateLog, recordLog, computeStats, formatDuration, dayKey, lastWatched };
+module.exports = { DAY, PERIODS, readAccount, readLibrary, recentKeys, readLog, updateLog, recordLog, computeStats, formatDuration, dayKey, lastWatched };

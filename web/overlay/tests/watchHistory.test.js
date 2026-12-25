@@ -72,6 +72,23 @@ test('time before the log began is never guessed; days before it are marked untr
     expect(stats.daily[29].tracked).toBe(true);
     expect(stats.daily[28].tracked).toBe(false);
 });
+test('averages spread the total over the time since the oldest title was added', () => {
+    const a = entry('a', 2, 600, { _ctime: ago(10) }); const b = entry('b', 1, 600, { _ctime: ago(5) });
+    const st = h.computeStats([a, b], null, NOW);
+    expect(Math.round(st.average.day / 60000)).toBe(120);
+    expect(Math.round(st.average.week / 60000)).toBe(840);
+    expect(st.average.since).toBe(Date.parse(ago(10)));
+});
+test('the account sign-up date comes from the saved profile and sets the averages', () => {
+    const storage = memoryStorage({ profile: JSON.stringify({ auth: { key: 'k', user: { _id: 'u', email: 'x', dateRegistered: ago(20) } } }) });
+    const account = h.readAccount(storage);
+    expect(account.registered).toBe(Date.parse(ago(20)));
+    const st = h.computeStats([entry('a', 2, 1200, { _ctime: ago(10) })], null, NOW, account);
+    expect(Math.round(st.average.day / 60000)).toBe(60);
+    expect(st.average.account).toBe(true);
+    expect(st.average.days).toBe(20);
+    expect(h.readAccount(memoryStorage({ profile: '{}' }))).toBe(null);
+});
 test('durations read as hours and minutes', () => {
     expect(h.formatDuration(0)).toBe('0m');
     expect(h.formatDuration(45 * 60000)).toBe('45m');

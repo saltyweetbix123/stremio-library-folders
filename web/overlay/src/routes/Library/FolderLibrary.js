@@ -347,7 +347,7 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
             <input ref={importInput} type="file" accept=".json,application/json" hidden onChange={importBackup} aria-label="Import folder backup" />
         </div>
         {message && <div className={styles.toast} role="status">{message}</div>}
-        {statsView ? <WatchStats stats={history.computeStats(watchEntries, watchLog, Date.now())} /> : <div className={libraryStyles['meta-items-container']}>
+        {statsView ? <WatchStats stats={history.computeStats(watchEntries, watchLog, Date.now(), history.readAccount(localStorage))} /> : <div className={libraryStyles['meta-items-container']}>
             {children.map((entry) => <FolderCard key={entry.id} folder={entry} posters={postersFor(entry)} fresh={freshIn(entry)} over={over === 'folder:' + entry.id} place={over === 'folder:' + entry.id + ':before' ? 'before' : over === 'folder:' + entry.id + ':after' ? 'after' : null} onOpen={() => setCurrent(entry.id)} targetProps={targetProps('folder', entry.id)} dragProps={dragProps('folder', entry.id)} />)}
             {visible.map((item) => {
                 const key = store.itemKey(item);

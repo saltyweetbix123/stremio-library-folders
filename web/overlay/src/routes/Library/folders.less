@@ -131,7 +131,7 @@
 .statLabel { font-size: .85rem; opacity: .55; }
 .statNote { font-size: .85rem; opacity: .55; }
 .statHint { font-size: .85rem; opacity: .45; line-height: 1.5; max-width: 40rem; }
-.card, .hero, .period { border-radius: var(--border-radius); background-color: var(--surface-background-color); }
+.card, .hero, .period, .averages { border-radius: var(--border-radius); background-color: var(--surface-background-color); }
 
 .hero { display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap; padding: 1.75rem 2rem; }
 .heroValue { font-size: 3.4rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; margin: .35rem 0 .4rem; }
@@ -146,6 +146,11 @@
 .split { height: .45rem; border-radius: 1rem; overflow: hidden; background-color: rgba(255, 255, 255, .14); }
 .splitMovies { display: block; height: 100%; background-color: var(--accent-background-color); }
 
+.averages { padding: 1.25rem 1.5rem; }
+.avgRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem;
+    > div + div { border-left: 1px solid rgba(255, 255, 255, .08); padding-left: 1.25rem; }
+    .periodValue { margin-bottom: 0; }
+}
 .periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
 .period { padding: 1.25rem 1.5rem; }
 .periodValue { font-size: 1.75rem; font-weight: 600; margin: .3rem 0 1rem; display: flex; align-items: baseline; gap: .7rem; .statNote { font-weight: 400; } }

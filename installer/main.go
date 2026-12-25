@@ -51,7 +51,7 @@ const (
 	stockURL   = prefix + "https://web.stremio.com/"
 	foldersURL = prefix + "http://127.0.0.1:17641/#"
 	marker     = "/* Stremio Library Folders:"
-	version    = "1.2"
+	version    = "1.2.1"
 	appExeName = "Library Folders for Stremio.exe"
 )
 

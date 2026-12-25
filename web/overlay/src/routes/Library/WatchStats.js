@@ -42,6 +42,16 @@ const WatchStats = ({ stats }) => {
             </div>
         </section>
 
+        <section className={styles.averages}>
+            <div className={styles.cardHead}><span>{stats.average.account ? 'Account' : 'On average'}</span><span className={styles.statNote}>{stats.average.account ? 'Stremio account since ' : 'since '}{new Date(stats.average.since).toLocaleDateString(undefined, stats.average.account ? { day: 'numeric', month: 'long', year: 'numeric' } : { month: 'long', year: 'numeric' })} · {stats.average.days.toLocaleString()} days · {(stats.average.share * 100).toFixed(1)}% of that time watching</span></div>
+            <div className={styles.avgRow}>
+                <div><div className={styles.statLabel}>Per day</div><div className={styles.periodValue}>{hours(stats.average.day)}</div></div>
+                <div><div className={styles.statLabel}>Per week</div><div className={styles.periodValue}>{hours(stats.average.week)}</div></div>
+                <div><div className={styles.statLabel}>Per month</div><div className={styles.periodValue}>{hours(stats.average.month)}</div></div>
+                <div><div className={styles.statLabel}>Today</div><div className={styles.periodValue}>{hours(stats.today.ms)}</div></div>
+            </div>
+        </section>
+
         <section className={styles.periods}>
             {stats.periods.map((period) => <div key={period.id} className={styles.period}>
                 <div className={styles.statLabel}>{period.label}</div>
