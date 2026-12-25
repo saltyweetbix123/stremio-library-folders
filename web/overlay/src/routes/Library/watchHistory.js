@@ -12,7 +12,14 @@ const KEEP_DAYS = 400;
 const num = (value) => typeof value === 'number' && isFinite(value) && value > 0 ? value : 0;
 const time = (value) => { const at = Date.parse(value); return isNaN(at) ? 0 : at; };
 const lastWatched = (entry) => time(entry.state && entry.state.lastWatched);
-const watchedMs = (entry) => num(entry.state && entry.state.overallTimeWatched);
+// Stremio's own total counts every finished episode twice: the time is added while you watch, then the episode's
+// time is added again when it moves on to the next one (stremio-core, player.rs and LibraryItem::advance_to_video).
+// So the total is 2 x (episodes before this one) + (this one), and the real time is (total + this one) / 2.
+// A movie has one video, so for most movies the two are the same.
+const watchedMs = (entry) => {
+    const total = num(entry.state && entry.state.overallTimeWatched), current = Math.min(num(entry.state && entry.state.timeWatched), total);
+    return (total + current) / 2;
+};
 const dayKey = (at) => { const d = new Date(at); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const startOfDay = (at) => { const d = new Date(at); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
@@ -60,16 +67,33 @@ function recentKeys(entries, days, now, keyOf) {
 function readLog(storage, key) {
     try {
         const log = JSON.parse(storage.getItem(key));
-        if (log && log.v === 1 && log.totals && log.days && num(log.since)) return log;
+        if (log && log.v === 3 && log.totals && log.days && num(log.since)) return log;   // older logs used the double-counted totals or had no times
     } catch (_) { /* start a new log */ }
     return null;
 }
 
+// When counting starts, everything watched before it is already inside the totals. Stremio still remembers how
+// long you watched the episode or movie you were last on for each title, and when, so that much is put on its day.
+// It is the least you watched; earlier episodes of a show are not on record anywhere.
+function seed(days, recent, entries, before, now) {
+    const from = now - 366 * DAY;
+    for (const entry of entries) {
+        const at = lastWatched(entry), ms = Math.min(num(entry.state && entry.state.timeWatched), watchedMs(entry));
+        if (!ms || at < from || at >= before) continue;
+        const day = dayKey(at);
+        days[day] = { ...(days[day] || {}), [entry._id]: ((days[day] && days[day][entry._id]) || 0) + ms };
+        if (at >= now - 2 * DAY) recent.push([at, entry._id, ms]);
+    }
+}
+
 function updateLog(log, entries, now) {
-    if (!log) return { v: 1, since: now, recorded: now, totals: Object.fromEntries(entries.map((entry) => [entry._id, watchedMs(entry)])), days: {} };
+    // days: watch time per calendar day. recent: the last two days as [when, title, ms], for "past 24 hours".
+    if (!log) { const days = {}, recent = []; seed(days, recent, entries, now, now); return { v: 3, since: now, recorded: now, seeded: true, totals: Object.fromEntries(entries.map((entry) => [entry._id, watchedMs(entry)])), days, recent }; }
     const totals = { ...log.totals };
     const days = { ...log.days };
+    let recent = (log.recent || []).slice();
     let changed = false;
+    if (!log.seeded) { seed(days, recent, entries, log.since, now); changed = true; }
     for (const entry of entries) {
         const total = watchedMs(entry);
         const before = totals[entry._id];
@@ -78,13 +102,16 @@ function updateLog(log, entries, now) {
         if (before !== total) { totals[entry._id] = total; changed = true; }
         if (gained <= 0) continue;
         const watchedAt = lastWatched(entry);
-        const day = dayKey(watchedAt > (log.recorded || log.since) && watchedAt <= now ? watchedAt : now);
+        const at = watchedAt > (log.recorded || log.since) && watchedAt <= now ? watchedAt : now;
+        const day = dayKey(at);
         days[day] = { ...(days[day] || {}), [entry._id]: ((days[day] && days[day][entry._id]) || 0) + gained };
+        recent.push([at, entry._id, gained]);
     }
+    if (recent.some(([at]) => at < now - 2 * DAY)) { recent = recent.filter(([at]) => at >= now - 2 * DAY); changed = true; }
     const oldest = dayKey(now - KEEP_DAYS * DAY);
     for (const day of Object.keys(days)) if (day < oldest) { delete days[day]; changed = true; }
     if (!changed) return log;
-    return { ...log, recorded: now, totals, days };
+    return { ...log, recorded: now, seeded: true, totals, days, recent };
 }
 
 function recordLog(storage, key, entries, now) {
@@ -112,23 +139,35 @@ function computeStats(entries, log, now, account = null) {
     const kind = (entry) => entry.type === 'movie' ? 'movie' : entry.type === 'series' ? 'series' : 'other';
     const typeOf = new Map(entries.map((entry) => [entry._id, kind(entry)]));
     const since = log ? log.since : now;
+    // A title is added to Stremio the first time you play it, so if it was added inside a period, all of its time
+    // belongs to that period (and if the account itself is newer than the period, everything does). For older titles
+    // only what the daily log holds for them is known.
+    const startOf = (entry) => time(entry._ctime);   // no date on record: not counted in full
     const periods = PERIODS.map((period) => {
         const from = now - period.days * DAY;
         const split = { movie: { ms: 0, titles: 0 }, series: { ms: 0, titles: 0 }, other: { ms: 0, titles: 0 } };
+        const logged = new Map();
         for (let i = 0; i < period.days; i++) {
-            for (const [id, ms] of Object.entries((log && log.days[dayKey(today - i * DAY)]) || {})) split[typeOf.get(id) || 'other'].ms += num(ms);
+            for (const [id, ms] of Object.entries((log && log.days[dayKey(today - i * DAY)]) || {})) logged.set(id, (logged.get(id) || 0) + num(ms));
         }
+        const whole = account && account.registered >= from;
+        const seen = new Set();
         for (const entry of entries) {
+            seen.add(entry._id);
             const at = lastWatched(entry);
-            if (!played(entry) || at < from || at > now + DAY) continue;
-            split[kind(entry)].titles += 1;
+            if (played(entry) && at >= from && at <= now + DAY) split[kind(entry)].titles += 1;
+            split[kind(entry)].ms += whole || (played(entry) && startOf(entry) >= from) ? watchedMs(entry) : (logged.get(entry._id) || 0);
         }
+        for (const [id, ms] of logged) if (!seen.has(id)) split.other.ms += ms;
         const ms = split.movie.ms + split.series.ms + split.other.ms;
-        return { ...period, ms, titles: split.movie.titles + split.series.titles + split.other.titles, movie: split.movie, series: split.series, complete: Boolean(log) && since <= from };
+        return { ...period, ms, titles: split.movie.titles + split.series.titles + split.other.titles, movie: split.movie, series: split.series, complete: whole || (Boolean(log) && since <= from) };
     });
+    const names = new Map(entries.map((entry) => [entry._id, { name: entry.name, type: entry.type }]));
     const daily = Array.from({ length: 30 }, (_, i) => {
         const at = today - (29 - i) * DAY;
-        return { day: dayKey(at), at, ms: dayTotal(log, dayKey(at)), tracked: Boolean(log) && at + DAY > since };
+        const titles = Object.entries((log && log.days[dayKey(at)]) || {}).map(([id, ms]) => ({ id, ms: num(ms), name: (names.get(id) || {}).name || id, type: (names.get(id) || {}).type }))
+            .filter((entry) => entry.ms >= 30000).sort((a, b) => b.ms - a.ms);
+        return { day: dayKey(at), at, ms: dayTotal(log, dayKey(at)), titles };
     });
     const top = watched.slice().sort((a, b) => watchedMs(b) - watchedMs(a)).slice(0, 12).map((entry) => ({
         id: entry._id, type: entry.type, name: entry.name || entry._id, poster: entry.poster || null, ms: watchedMs(entry),
@@ -141,7 +180,8 @@ function computeStats(entries, log, now, account = null) {
     const span = Math.max(1, (now - first) / DAY);
     const average = { account: Boolean(account && account.registered), days: Math.floor(span), share: total / (now - first), since: first, day: total / span, week: total / span * 7, month: total / span * 30.44 };
     const todayMs = dayTotal(log, dayKey(now));
-    return { average, today: { ms: todayMs, tracked: Boolean(log) }, total, titles: watched.length, plays: watched.reduce((sum, entry) => sum + num(entry.state.timesWatched), 0), byType, periods, daily, top, since: log ? log.since : now };
+    const last24 = ((log && log.recent) || []).filter(([at]) => at >= now - DAY && at <= now + 60000).reduce((sum, [, , ms]) => sum + num(ms), 0);
+    return { average, today: { ms: todayMs, tracked: Boolean(log) }, last24, total, titles: watched.length, plays: watched.reduce((sum, entry) => sum + num(entry.state.timesWatched), 0), byType, periods, daily, top, since: log ? log.since : now };
 }
 
 function formatDuration(ms) {

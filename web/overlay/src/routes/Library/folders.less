@@ -130,47 +130,62 @@
 .stats > section { flex: none; }
 .statLabel { font-size: .85rem; opacity: .55; }
 .statNote { font-size: .85rem; opacity: .55; }
-.statHint { font-size: .85rem; opacity: .45; line-height: 1.5; max-width: 40rem; }
-.card, .hero, .period, .averages { border-radius: var(--border-radius); background-color: var(--surface-background-color); }
+.statHint { font-size: .8rem; opacity: .4; line-height: 1.6; max-width: 52rem; }
+.card, .hero, .tile { border-radius: var(--border-radius); background-color: var(--surface-background-color); }
 
-.hero { display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap; padding: 1.75rem 2rem; }
-.heroValue { font-size: 3.4rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; margin: .35rem 0 .4rem; }
-.heroSplit { flex: 0 1 22rem; min-width: 15rem; display: flex; flex-direction: column; gap: .8rem; }
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; flex-wrap: wrap; padding: 1.75rem 2rem; }
+.heroValue { font-size: 3.4rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; margin: .35rem 0 .45rem; }
+.heroSplit { flex: 0 1 24rem; min-width: 15rem; display: flex; flex-direction: column; gap: .8rem; padding-bottom: .2rem; }
 .splitRow { display: flex; justify-content: space-between; gap: 1rem; font-size: .9rem;
     > div { display: flex; align-items: center; gap: .5rem; opacity: .85; }
     b { font-weight: 600; margin-left: .35rem; }
 }
-.dot { width: .6rem; height: .6rem; border-radius: 1rem; display: inline-block; }
+.dotMovies, .dotSeries { width: .55rem; height: .55rem; border-radius: 1rem; display: inline-block; flex: none; }
 .dotMovies { background-color: var(--accent-background-color); }
-.dotSeries { background-color: var(--foreground-color-primary); opacity: .35; }
+.dotSeries { background-color: var(--foreground-color-primary); opacity: .45; }
 .split { height: .45rem; border-radius: 1rem; overflow: hidden; background-color: rgba(255, 255, 255, .14); }
 .splitMovies { display: block; height: 100%; background-color: var(--accent-background-color); }
 
-.averages { padding: 1.25rem 1.5rem; }
-.avgRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem;
-    > div + div { border-left: 1px solid rgba(255, 255, 255, .08); padding-left: 1.25rem; }
-    .periodValue { margin-bottom: 0; }
-}
-.periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
-.period { padding: 1.25rem 1.5rem; }
-.periodValue { font-size: 1.75rem; font-weight: 600; margin: .3rem 0 1rem; display: flex; align-items: baseline; gap: .7rem; .statNote { font-weight: 400; } }
-.periodSplit { display: flex; flex-direction: column; gap: .5rem; padding-top: .9rem; border-top: 1px solid rgba(255, 255, 255, .08); font-size: .9rem;
-    > div { display: flex; align-items: center; gap: .5rem; }
-    b { margin-left: auto; font-weight: 600; }
-    em { font-style: normal; opacity: .5; min-width: 2.2rem; text-align: right; font-size: .8rem; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+.tile { padding: 1.2rem 1.4rem; display: flex; flex-direction: column; }
+.tileHead { display: flex; justify-content: space-between; gap: .5rem; font-size: .85rem; opacity: .55; }
+.tileValue { font-size: 2rem; font-weight: 600; margin: .35rem 0 .2rem; }
+.tileSplit { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .8rem; opacity: .7; margin-top: auto; padding-top: .5rem;
+    span { display: flex; align-items: center; gap: .4rem; }
 }
 
+.lower { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr); gap: 1.25rem; }
 .card { padding: 1.25rem 1.5rem 1rem; }
 .cardHead { display: flex; justify-content: space-between; align-items: baseline; font-weight: 500; margin-bottom: 1rem; }
-.chart { display: flex; align-items: flex-end; gap: .35rem; height: 7rem; }
+.chart { display: flex; align-items: flex-end; gap: .35rem; height: 8rem; overflow: visible; }
 .bar { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 0;
-    span { display: block; width: 100%; border-radius: .25rem; background-color: var(--accent-background-color); }
-    &:hover span { filter: brightness(1.2); }
+    > span { display: block; width: 100%; border-radius: .25rem; background-color: var(--accent-background-color); }
+    &:hover > span { filter: brightness(1.2); }
 }
 .barEmpty { height: .2rem; opacity: .18; }
-.barUntracked { height: .2rem; background: none !important; border-top: .15rem dotted rgba(255, 255, 255, .18); border-radius: 0 !important; }
-.counting { font-size: 1rem; font-weight: 500; opacity: .6; }
+// Stremio hides overflow everywhere by default; the day list has to be able to rise out of the chart.
+.bar, .chart, .lower, .lower > .card { overflow: visible !important; }
+.bar { position: relative; cursor: default; }
+.barHover > span { filter: brightness(1.25); }
+.barHover .barEmpty { opacity: .5; }
+.dayTip {
+    position: absolute; bottom: calc(100% + .6rem); left: 50%; transform: translateX(-50%); z-index: 20; width: 17rem; padding: .8rem 1rem;
+    border-radius: var(--border-radius); background-color: var(--modal-background-color, #1b1a2e); box-shadow: var(--outer-glow, 0 0 1rem #000); pointer-events: none;
+    font-size: .85rem;
+}
+.dayTipLeft { left: auto; right: 0; transform: none; }
+.dayTipRight { left: 0; transform: none; }
+.dayTipHead { display: flex; justify-content: space-between; gap: 1rem; white-space: nowrap; font-weight: 600; padding-bottom: .5rem; margin-bottom: .4rem; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.dayTipRow { display: flex; align-items: center; gap: .5rem; padding: .2rem 0;
+    span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+    b { font-weight: 600; white-space: nowrap; }
+}
+.dayTipEmpty { opacity: .5; padding: .2rem 0; }
 .chartAxis { display: flex; justify-content: space-between; font-size: .75rem; opacity: .4; padding-top: .6rem; }
+.avgRow { display: flex; justify-content: space-between; align-items: baseline; padding: .85rem 0; border-top: 1px solid rgba(255, 255, 255, .07);
+    span { opacity: .6; }
+    b { font-size: 1.35rem; font-weight: 600; }
+}
 
 .topGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 1.25rem 1rem; }
 .topCard { display: flex; flex-direction: column; gap: .4rem; color: inherit; text-decoration: none; min-width: 0;
