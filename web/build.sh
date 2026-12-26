@@ -19,7 +19,7 @@ grep -q 'SERVICE_WORKER_DISABLED: true,' "$WORK/webpack.config.js"
 
 cd "$WORK"
 pnpm install --frozen-lockfile
-pnpm exec jest tests/libraryFolders.test.js tests/watchHistory.test.js --runInBand
+pnpm exec jest tests/libraryFolders.test.js tests/watchHistory.test.js tests/runtime.test.js --runInBand
 pnpm exec webpack --mode production
 
 BUILD="$WORK/build"

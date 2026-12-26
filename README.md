@@ -15,6 +15,7 @@ Folders for the Library in the **Stremio desktop app for Windows**.
 - A folder badge on a title jumps to its folder. Right-click a title for **Add to folder / Remove from folder**.
 - **Export / Import** back up your folder layout.
 - **Past week / Past month / Past year** show only what you watched in that time, newest first, without folders.
+- **Hover a title** to see how long it takes to watch: every aired episode of a show (episodes × running time, from Cinemeta), or a movie's length.
 - **Stats** shows your watch time: total, shows vs movies, the past week / month / year, a 30-day chart and your most watched titles. Stremio doesn't record when you watch, so time per day and per period is counted from when you install.
 
 > Unofficial. Not made by or affiliated with Stremio.

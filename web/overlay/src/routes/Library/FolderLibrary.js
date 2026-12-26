@@ -6,6 +6,7 @@ const { default: Icon } = require('@stremio/stremio-icons/react');
 const store = require('./folderStore');
 const history = require('./watchHistory');
 const WatchStats = require('./WatchStats');
+const { runtimeOf, hoursMinutes } = require('./runtime');
 const styles = require('./folders.less');
 const libraryStyles = require('./styles.less');
 const metaStyles = require('stremio/components/MetaItem/styles.less');
@@ -76,6 +77,14 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
     };
     // Past week / month / year work like Stremio's sort buttons: pick one and the Library shows only what you
     // watched in that time, most recent first, without folders. Pick it again to go back.
+    // Hovering a title shows how long it takes to watch: the whole show, or the movie.
+    const [hoverKey, setHoverKey] = React.useState(null);
+    const [runtimes, setRuntimes] = React.useState({});
+    const hoverTitle = (item, key) => {
+        setHoverKey(key);
+        if (key in runtimes) return;
+        runtimeOf(item.type, item._id).then((value) => setRuntimes((before) => ({ ...before, [key]: value })));
+    };
     const periodKey = scope + ':period-view';
     const [periodView, setPeriodView] = React.useState(() => { try { const saved = localStorage.getItem(periodKey); return history.PERIODS.some((entry) => entry.id === saved) ? saved : null; } catch (_) { return null; } });
     const clearPeriod = () => { setPeriodView(null); try { localStorage.removeItem(periodKey); } catch (_) { /* nothing to forget */ } };
@@ -278,17 +287,22 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
         // The deepest folders below this view that hold the title.
         const holders = data.folders.filter((entry) => entry.id !== current && (!within || within.has(entry.id)) && entry.items.includes(key));
         const homes = holders.filter((entry) => !holders.some((other) => other.parent === entry.id));
-        if (!homes.length) return { src, shape: item.posterShape };
+        const time = hoverKey === key && !dragging.current ? runtimes[key] : undefined;
+        const pill = time ? <div className={styles.runtimePill} title={time.episodes ? time.episodes + ' episodes × ' + time.perEpisode + ' min' : 'Running time'}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2.2a7.8 7.8 0 1 1 0 15.6 7.8 7.8 0 0 1 0-15.6zM11 7v5.6l4.3 2.6 1-1.7-3.1-1.9V7z" fill="currentColor" /></svg>
+            <span>{time.estimate ? '≈ ' : ''}{hoursMinutes(time.minutes)}</span>{time.episodes ? <em>{time.episodes} episodes × {time.perEpisode}m</em> : null}
+        </div> : null;
+        if (!homes.length) return { src, shape: item.posterShape, overlay: pill };
         const lowered = (notifications.items?.[item._id]?.length ?? 0) > 0;
         const stop = (event) => { event.preventDefault(); event.stopPropagation(); };
-        return { src, shape: item.posterShape, overlay: <div className={[styles.badgeLayer, lowered ? styles.badgeLowered : ''].join(' ')} onPointerDown={(event) => event.stopPropagation()}>
+        return { src, shape: item.posterShape, overlay: <><div className={[styles.badgeLayer, lowered ? styles.badgeLowered : ''].join(' ')} onPointerDown={(event) => event.stopPropagation()}>
             <span role="button" tabIndex={0} className={styles.badge} title={homes.length === 1 ? 'Open folder ' + pathName(homes[0]) : 'In ' + homes.length + ' folders'}
                 onClick={(event) => { stop(event); openBadge(event, key, homes); }}
                 onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { stop(event); openBadge(event, key, homes); } }}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l1.8 2h8.6A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="currentColor" /></svg>
                 {homes.length > 1 && <span className={styles.badgeCount}>{homes.length}</span>}
             </span>
-        </div> };
+        </div>{pill}</> };
     }
     function openBadge(event, key, homes) {
         if (homes.length === 1) { setCurrent(homes[0].id); return; }
@@ -352,7 +366,7 @@ const FolderLibrary = ({ scope, items, typeFilter, notifications, hasNextPage, l
             {children.map((entry) => <FolderCard key={entry.id} folder={entry} posters={postersFor(entry)} fresh={freshIn(entry)} over={over === 'folder:' + entry.id} place={over === 'folder:' + entry.id + ':before' ? 'before' : over === 'folder:' + entry.id + ':after' ? 'after' : null} onOpen={() => setCurrent(entry.id)} targetProps={targetProps('folder', entry.id)} dragProps={dragProps('folder', entry.id)} />)}
             {visible.map((item) => {
                 const key = store.itemKey(item);
-                return <div key={key} className={[styles.title, over === 'title:' + key ? styles.over : '', over === 'title:' + key + ':before' ? styles.before : '', over === 'title:' + key + ':after' ? styles.after : ''].join(' ')} {...(period ? {} : targetProps('title', key))} {...(period ? {} : dragProps('title', key))}>
+                return <div key={key} className={[styles.title, over === 'title:' + key ? styles.over : '', over === 'title:' + key + ':before' ? styles.before : '', over === 'title:' + key + ':after' ? styles.after : ''].join(' ')} {...(period ? {} : targetProps('title', key))} {...(period ? {} : dragProps('title', key))} onMouseEnter={() => hoverTitle(item, key)} onMouseLeave={() => setHoverKey((now) => now === key ? null : now)}>
                     <LibItem {...item} poster={posterWithBadge(item, key)} notifications={notifications} removable detailsVideosFirst
                         extraOptions={folder ? [{ label: 'Add to folder', value: 'local-folder-add' }, { label: 'Remove from folder', value: 'local-folder-remove' }] : [{ label: 'Add to folder', value: 'local-folder-add' }]}
                         optionOnSelect={(event) => {
