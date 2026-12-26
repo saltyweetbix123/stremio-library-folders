@@ -2,7 +2,9 @@
 
 Folders for the Library in the **Stremio desktop app for Windows**.
 
-![Folders in the Stremio Library](docs/library.png)
+| Folders | Stats |
+|---|---|
+| ![Folders in the Stremio Library](docs/library.png) | ![Watch-time stats](docs/stats.png) |
 
 **[Download the latest release](https://github.com/saltyweetbix123/stremio-library-folders/releases/latest)**
 

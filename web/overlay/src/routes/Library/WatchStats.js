@@ -33,7 +33,7 @@ const WatchStats = ({ stats }) => {
     return <div className={styles.stats}>
         <section className={styles.hero}>
             <div>
-                <div className={styles.heroTop}><span className={styles.statLabel}>Total watch time</span><span className={styles.trackPill} title="From this date every minute you watch is counted on the day you watch it">Tracking since {dateLabel(stats.since, true)}</span></div>
+                <div className={styles.statLabel}>Total watch time</div>
                 <div className={styles.heroValue}>{hours(stats.total)}</div>
                 <div className={styles.statNote}>
                     {count(stats.titles, 'title', 'titles')}
@@ -56,7 +56,7 @@ const WatchStats = ({ stats }) => {
 
         <section className={styles.lower}>
             <div className={styles.card}>
-                <div className={styles.cardHead}><span>Last 30 days</span><span className={styles.statNote}>{hours(month)} · tracked since {dateLabel(stats.since)}</span></div>
+                <div className={styles.cardHead}><span>Last 30 days</span><span className={styles.statNote}>{hours(month)}</span></div>
                 <div className={styles.chart} role="img" aria-label="Watch time per day for the last 30 days">
                     {stats.daily.map((entry, index) => <div key={entry.day} className={[styles.bar, hover === index ? styles.barHover : ''].join(' ')}
                         onMouseEnter={() => setHover(index)} onMouseLeave={() => setHover(null)}>
